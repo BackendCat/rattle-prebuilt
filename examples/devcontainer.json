@@ -1,0 +1,6 @@
+{
+  "name": "rattle",
+  "image": "ghcr.io/backendcat/rattle-prebuilt:3237c1496-warm",
+  "remoteUser": "rattle",
+  "postCreateCommand": "mkdir -p .cache && ln -sfn \"$RATTLE_UPSTREAM\" .cache/upstream"
+}

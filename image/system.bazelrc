@@ -1,0 +1,4 @@
+# The cache key of a proof step holds its action environment, so this is set here and not left to each project.
+build --incompatible_strict_action_env
+common --repository_cache=/opt/rattle/repository-cache
+build --disk_cache=/opt/rattle/disk-cache

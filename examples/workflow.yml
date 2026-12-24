@@ -1,0 +1,22 @@
+name: proved build
+on: [push, pull_request]
+
+jobs:
+  proved:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: BackendCat/rattle-prebuilt@v1
+        with:
+          url: https://github.com/BackendCat/rattle-prebuilt/releases/download/rattle-3237c1496/rattle-3237c1496-linux-x86_64.tar.zst
+          sha256: b731d6d0c3fdf9127c165cf757b36b632e22212b0be28afb4628922cb0bb698f
+
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+      - name: Proved build
+        run: |
+          bazel build --jobs=4 --local_resources=memory=12288 //...
+          bazel test --jobs=4 --local_resources=memory=12288 //...

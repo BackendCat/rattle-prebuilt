@@ -1,0 +1,9 @@
+"""One program with one proof. It warms the image and is what the image tests build."""
+
+module(name = "tiny")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = ".cache/upstream/rattle",  # .bazelrc has this path too.
+)

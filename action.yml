@@ -1,0 +1,21 @@
+name: Setup Rattle (unofficial build)
+description: Download the compiler archive, refuse it unless its sha256 matches, and unpack it.
+inputs:
+  sha256:
+    description: Expected sha256 of the archive. Write it in your workflow; do not read it from the download.
+    required: true
+  url:
+    description: Where the archive is.
+    required: true
+  into:
+    description: Folder that receives rattle/, antt/ and x86-model/.
+    default: .cache/upstream
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        EXPECTED: ${{ inputs.sha256 }}
+        URL: ${{ inputs.url }}
+        INTO: ${{ inputs.into }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/install.sh" "$EXPECTED" "$URL" "$INTO"

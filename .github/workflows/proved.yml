@@ -1,0 +1,47 @@
+name: proved build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proved:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The install script refuses a changed archive
+        run: tests/install-refuses.sh
+
+      - uses: ./
+        with:
+          url: https://github.com/BackendCat/rattle-prebuilt/releases/download/rattle-3237c1496/rattle-3237c1496-linux-x86_64.tar.zst
+          sha256: b731d6d0c3fdf9127c165cf757b36b632e22212b0be28afb4628922cb0bb698f
+          into: image/project/.cache/upstream
+
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+      - name: A program whose proof holds
+        working-directory: image/project
+        run: |
+          bazel build --jobs=4 --local_resources=memory=12288 //...
+          status=0; bazel-bin/program || status=$?
+          test "$status" -eq 7
+          df -h / && free -h
+
+      - name: A false claim is refused
+        working-directory: image/project
+        run: |
+          sed -i 's/ensures { result ≡ 7 }/ensures { result ≡ 6 }/' src/main.rt
+          grep -q 'result ≡ 6' src/main.rt
+          if bazel build --jobs=4 --local_resources=memory=12288 //... > log 2>&1; then
+            echo "FAIL: a false claim was proved" >&2; exit 1
+          fi
+          grep -E 'Checking the (theorem|typing) of //:program failed' log || { tail -n 30 log >&2; exit 1; }
