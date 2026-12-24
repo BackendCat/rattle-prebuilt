@@ -18,10 +18,10 @@ SECONDS=0
 bazel build "${flags[@]}" //... 2>&1 | tee "$log"
 echo "proved build: $SECONDS s"
 
-# Bazel's summary line: "INFO: 61 processes: 30 disk cache hit, 5 internal, 26 linux-sandbox."
+# Bazel's summary line: "INFO: 61 processes: 30 disk cache hit, 5 internal, 26 linux-sandbox." In a container the last is processwrapper-sandbox.
 count() { grep -E '^INFO: [0-9]+ processes' "$log" | grep -oE "[0-9]+ $1" | grep -oE '^[0-9]+' || echo 0; }
 if [ "$kind" = warm ]; then
-  hits=$(count 'disk cache hit') ran=$(count linux-sandbox)
+  hits=$(count 'disk cache hit') ran=$(count '(linux|processwrapper)-sandbox')
   echo "disk cache hits: $hits, steps run here: $ran"
   [ "$hits" -ge "$min_cache_hits" ] && [ "$ran" -le "$max_steps_run" ] || { echo "FAIL: the library was checked again" >&2; exit 1; }
 fi
