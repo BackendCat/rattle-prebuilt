@@ -1,15 +1,15 @@
 # rattle-prebuilt
 
 The [Rattle](https://github.com/anthropics/rattle) compiler for x86-64 Linux, already built, and a GitHub Action that installs it. <br>
-[Building it yourself](#how-it-was-built) takes about 1.5 to 6 hours.
+[Building it yourself](#how-it-was-built) takes about **1.5 to 6 hours**.
 
 [![proved build](https://github.com/BackendCat/rattle-prebuilt/actions/workflows/proved.yml/badge.svg)](https://github.com/BackendCat/rattle-prebuilt/actions/workflows/proved.yml)
 [![Rattle at commit 3237c14](https://img.shields.io/badge/Rattle-3237c14-5cc8b8)](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)
 [![platform: x86-64 Linux](https://img.shields.io/badge/platform-x86--64%20Linux-e9a93c)](#limits)
 [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-> [!IMPORTANT]
-> This is an unofficial build. Anthropic did not make or check it.
+> [!WARNING]
+> This is an unofficial build. [Anthropic](https://www.anthropic.com) did not make or check it.
 
 ## In GitHub Actions
 
@@ -45,7 +45,7 @@ It has the compiler, Bazel and a C compiler. In the `warm` image Rattle's own li
 | Image | Download | On disk | First proved build of a small program |
 |---|---|---|---|
 | `3237c1496` | 0.4 GB | 2 GB | 12.5 minutes |
-| `3237c1496-warm` | 2.9 GB | 13.4 GB | 72 seconds |
+| `3237c1496-warm` | 2.9 GB | 13.4 GB | **72 seconds** |
 
 Measured on a free GitHub runner on 2026-12-24.
 
@@ -63,19 +63,19 @@ The compiler is `.cache/upstream/rattle/build/rattle`. Its sha256 is `f33002fbf3
 
 ## How it was built
 
-Rattle has no official binaries, so the compiler is built from source with its `bootstrap.sh`. As of 2026-12-24, that uses many cores poorly: the longest stage runs mostly on one. Depending on the machine, it can take from an hour and a half to six hours. People report [81 minutes on 96 cores and 4 hours on 4](https://github.com/anthropics/rattle/issues/13). It needs about 20 GB of disk, and Rattle's README asks for 32 GB of memory.
+Rattle has no official binaries, so the compiler is built from source with its `bootstrap.sh`. As of 2026-12-24, that uses many cores poorly: the longest stage runs mostly on one. Depending on the machine, it can take from an hour and a half to six hours. People report [81 minutes on 96 cores and 4 hours on 4](https://github.com/anthropics/rattle/issues/13). It needs about **20 GB of disk**, and Rattle's README asks for **32 GB of memory**.
 
 > [!NOTE]
-> The compiler in this release took 3 hours 15 minutes on a rented server with 8 cores and 32 GB of memory, from the unchanged source. Its sha256 is the one that [other people got](https://github.com/anthropics/rattle/issues/13) for this commit.
+> The compiler in this release took **3 hours 15 minutes** on a rented server with 8 cores and 32 GB of memory, from the unchanged source. Its sha256 is the one that [other people got](https://github.com/anthropics/rattle/issues/13) for this commit.
 
 ## What is inside
 
-The compiler, and all files of the commit, unchanged. Its folder `skills` has instructions for AI agents that write Rattle. The download is 123 MB, and unpacked it takes 956 MB on disk. `scripts/pack.sh` makes the same archive from a checkout and a compiler that you built.
+The compiler, and all files of the commit, unchanged. Its folder `skills` has instructions for AI agents that write Rattle. The download is **123 MB**, and unpacked it takes **956 MB** on disk. `scripts/pack.sh` makes the same archive from a checkout and a compiler that you built.
 
 ## Limits
 
 - x86-64 Linux with AVX2, and this one commit of Rattle.
-- The first build of a project also checks Rattle's own library. On a free GitHub runner with 4 cores, that took 13 minutes. It can use up to 14 GB of memory and 7 GB of disk.
+- The first build of a project also checks Rattle's own library. On a free GitHub runner with 4 cores, that took 13 minutes. It can use up to **14 GB of memory** and **7 GB of disk**.
 - Bazel downloads a Rust toolchain and some crates during that build.
 - The same sha256 as others shows that this file was not changed. It does not show that the compiler has no bugs.
 
