@@ -11,7 +11,7 @@ The [Rattle](https://github.com/anthropics/rattle) compiler for x86-64 Linux, al
 > [!WARNING]
 > This is an unofficial build. [Anthropic](https://www.anthropic.com) did not make or check it.
 > It needs x86-64 Linux with AVX2. A first build can use 14 GB of memory and 7 GB of disk.
-> Use a new destination. Version 1 can replace files there and leave old files mixed in.
+> Version 2 refuses a nonempty destination, including one with hidden files. Version 1 can overwrite files and leave old files mixed in.
 
 ## In GitHub Actions
 
@@ -19,15 +19,18 @@ Start with a Rattle project on an Ubuntu runner with Bazelisk. The [sample proje
 
 ```yaml
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-- run: mkdir -p .cache && mkdir .cache/upstream
-- uses: BackendCat/rattle-prebuilt@9bde8fad45121c3e5e35e1cc96818e9d8195668a # v1
+- uses: BackendCat/rattle-prebuilt@d659636e0ac3d153a9e726d05bb61c16e03cdcf0 # v2
   with:
     url: https://github.com/BackendCat/rattle-prebuilt/releases/download/rattle-3237c1496/rattle-3237c1496-linux-x86_64.tar.zst
     sha256: b731d6d0c3fdf9127c165cf757b36b632e22212b0be28afb4628922cb0bb698f
 - run: bazel build --jobs=4 //...
 ```
 
-The action unpacks Rattle into `.cache/upstream`, and fails if the sha256 differs. In `MODULE.bazel`, point to it:
+The Action checks the SHA-256 before unpacking Rattle into `.cache/upstream`.
+When upgrading from v1, remove any step that creates the destination. The Action creates it if needed.
+If you restore a trusted installation cached for this exact archive hash, skip the install step on an exact cache hit.
+Otherwise choose a new or empty folder with `into`. Point `MODULE.bazel` at the `rattle` folder inside it.
+With the default destination, use the following override.
 
 ```starlark
 bazel_dep(name = "rattle")
