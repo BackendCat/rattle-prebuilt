@@ -29,6 +29,7 @@ runs:
         ulimit -f 400000
         ulimit -c 0
         python3 -I "$GITHUB_ACTION_PATH/test_gate.py"
+        python3 -I "$GITHUB_ACTION_PATH/test_reference.py"
         python3 -I "$GITHUB_ACTION_PATH/ci.py" "$APP" ../reference ../answers
     - if: inputs.target == ''
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
