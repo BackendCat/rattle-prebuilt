@@ -147,6 +147,8 @@ def run(app, release, answers, target, output, temp):
     script("package.py", app, target, binary, output, original)
     archive, = output.glob("*.tar.gz")
     stage = unpack(archive, temp / "install cafe\u0301")
+    if (stage / "PORTABLE.md").read_bytes() != Path("docs/portable.md").read_bytes():
+        raise ValueError("archive installation guide differs from the tagged guide")
     exercise(app, stage, answers, False)
 
 

@@ -8,6 +8,10 @@ Unproved archives use the same Rattle sources and undergo comparison tests, but 
 
 ## Updating a program
 
+Each optional archive includes the program's `docs/portable.md` as
+`PORTABLE.md`. Update its version, file names and example before tagging.
+The native job checks the unpacked guide against that tag.
+
 1. Review the changes to the Rattle tools, standard library, modules,
    sources and scripts. Review the dependency list against BUILD.bazel.
    The three small graphs are in erase.py. Other programs carry
