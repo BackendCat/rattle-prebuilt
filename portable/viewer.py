@@ -69,8 +69,8 @@ def prepare(name, src):
     if name == "app/src/main.rt":
         change("mod ffmpeg;", "mod native;\nmod decoder;\nmod ffmpeg;")
         change("fn main() -> ExitCode", "fn main() -> std::process::ExitCode")
-        change('const VERSION: &str = "turnabout 0.3.1\\n";',
-               'const VERSION: &str = "turnabout 0.3.1 ' + (HERE / "version.txt").read_text().strip() + '\\n";')
+        change('const VERSION: &str = "turnabout 0.3.2\\n";',
+               'const VERSION: &str = "turnabout 0.3.2 ' + (HERE / "version.txt").read_text().strip() + '\\n";')
     if name == "app/src/film.rt":
         change("use std::os::fd::FromRawFd;", "")
         change("unsafe { File::from_raw_fd(0) }", "crate::native::stdin_file()")
