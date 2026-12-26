@@ -6,7 +6,7 @@
 #   COMPILER    the built `rattle` executable; its sha256 must equal compiler_sha256 in upstream.lock
 #   OUT_DIR     where rattle-<short commit>-linux-x86_64.tar.zst and SHA256SUMS go
 #
-# The archive is reproducible: sorted names, fixed times, owners and modes. Source files are copied unchanged.
+# Before compression the tar stream has sorted names, fixed times, owners and modes. Source files are copied unchanged.
 # shellcheck disable=SC1091,SC2154 # upstream.lock sets commit and compiler_sha256
 set -euo pipefail
 
