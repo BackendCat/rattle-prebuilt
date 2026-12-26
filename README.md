@@ -10,12 +10,17 @@ The [Rattle](https://github.com/anthropics/rattle) compiler for x86-64 Linux, al
 
 > [!WARNING]
 > This is an unofficial build. [Anthropic](https://www.anthropic.com) did not make or check it.
+> It needs x86-64 Linux with AVX2. A first build can use 14 GB of memory and 7 GB of disk.
+> Use a new destination. Version 1 can replace files there and leave old files mixed in.
 
 ## In GitHub Actions
 
+Start with a Rattle project on an Ubuntu runner with Bazelisk. The [sample project](image/project) includes a program and its proof. Copy its [.bazelversion](image/project/.bazelversion) for Bazel 9.3.1. Add `.cache` on its own line in [`.bazelignore`](image/project/.bazelignore) so that `//...` skips the downloaded sources. Include the [`user.bazelrc` import](image/project/.bazelrc) in `.bazelrc` for Rattle's build options.
+
 ```yaml
-- uses: actions/checkout@v4
-- uses: BackendCat/rattle-prebuilt@v1
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- run: mkdir -p .cache && mkdir .cache/upstream
+- uses: BackendCat/rattle-prebuilt@9bde8fad45121c3e5e35e1cc96818e9d8195668a # v1
   with:
     url: https://github.com/BackendCat/rattle-prebuilt/releases/download/rattle-3237c1496/rattle-3237c1496-linux-x86_64.tar.zst
     sha256: b731d6d0c3fdf9127c165cf757b36b632e22212b0be28afb4628922cb0bb698f
@@ -40,7 +45,7 @@ local_path_override(
 docker pull ghcr.io/backendcat/rattle-prebuilt:3237c1496-warm
 ```
 
-It has the compiler, Bazel and a C compiler. In the `warm` image Rattle's own library is already checked, so the first build of a project is short and needs no network.
+It has the compiler, Bazel and a C compiler. The `warm` image also contains the checked Rattle library. The [sample project](image/project) builds offline there. Other project dependencies can still need a download.
 
 | Image | Download | On disk | First proved build of a small program |
 |---|---|---|---|
@@ -51,15 +56,15 @@ Measured on a free GitHub runner on 2026-12-24.
 
 ## On your computer
 
-Download the archive from the [release](https://github.com/BackendCat/rattle-prebuilt/releases), then:
+Download the [archive](https://github.com/BackendCat/rattle-prebuilt/releases/download/rattle-3237c1496/rattle-3237c1496-linux-x86_64.tar.zst) to the project root. With GNU tar, zstd and sha256sum, run:
 
 ```sh
-sha256sum rattle-3237c1496-linux-x86_64.tar.zst
-mkdir -p .cache/upstream
+echo 'b731d6d0c3fdf9127c165cf757b36b632e22212b0be28afb4628922cb0bb698f  rattle-3237c1496-linux-x86_64.tar.zst' | sha256sum -c - &&
+mkdir -p .cache && mkdir .cache/upstream &&
 tar --zstd -xf rattle-3237c1496-linux-x86_64.tar.zst -C .cache/upstream
 ```
 
-The compiler is `.cache/upstream/rattle/build/rattle`. Its sha256 is `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`.
+Use the same Bazel files as [above](#in-github-actions). The compiler is `.cache/upstream/rattle/build/rattle`. Its sha256 is `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`.
 
 ## How it was built
 
@@ -77,7 +82,7 @@ The compiler, and all files of the commit, unchanged. Its folder `skills` has in
 - x86-64 Linux with AVX2, and this one commit of Rattle.
 - The first build of a project also checks Rattle's own library. On a free GitHub runner with 4 cores, that took 13 minutes. It can use up to **14 GB of memory** and **7 GB of disk**.
 - Bazel downloads a Rust toolchain and some crates during that build.
-- The same sha256 as others shows that this file was not changed. It does not show that the compiler has no bugs.
+- The same sha256 as others shows that the compiler matches their builds. It does not show that the compiler has no bugs.
 
 ## License
 
