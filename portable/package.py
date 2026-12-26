@@ -168,8 +168,11 @@ if __name__ == "__main__":
                 git_helper(stage)
             if project == "attested" and target.endswith("darwin"):
                 batch_helper(stage)
-            files = []
-        shutil.copy2(TOOLS / "PORTABLE.md", stage)
+            files = ["_deps/libc-0.2.180/LICENSE-MIT"] if project == "turnabout" else []
+        if project == "turnabout":
+            shutil.copy2("docs/portable.md", stage / "PORTABLE.md")
+        else:
+            shutil.copy2(TOOLS / "PORTABLE.md", stage)
         notices(stage, files, target)
         archive = dest / (stem + ".tar.gz")
         with tarfile.open(archive, "x:gz") as tar:

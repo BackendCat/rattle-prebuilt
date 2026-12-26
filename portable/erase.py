@@ -56,6 +56,10 @@ ATTR = re.compile(r"(?m)^[ \t]*#!?\[(?:targets\(~+\)|dialect\(Rust\)|partial|tot
 
 
 FIELDS = {
+    **{f"_deps/raisedot/src/{file}.rt": "sized" for file in ("lib", "frame", "picture")},
+    "_deps/raisedot/src/light.rt": "divided",
+    "_deps/raisedot/src/raw.rt": "there",
+    "_deps/raisedot/src/blocks.rt": "small",
     "sha1/src/stream.rt": "waits",
     "_deps/passhash/hashing/sha256/src/stream.rt": "waits",
     "_deps/passhash/hashing/sha2_512/src/stream.rt": "waits",
@@ -70,6 +74,10 @@ FIELDS = {
     "third_party/exograph/exo_ecdsa/src/point.rt": "valid",
 }
 MODELS = {
+    "_deps/raisedot/src/lib.rt": "Canvas",
+    "_deps/raisedot/src/picture.rt": "Picture",
+    "_deps/raisedot/src/frame.rt": "Frame",
+    "_deps/raisedot/src/screen.rt": "Screen",
     "third_party/exograph/exo_bignum/src/modulus.rt": "Elem Modulus",
     "third_party/hognose/x509/src/cert.rt": "Cert",
     "document/src/lib.rt": "Node Element",
@@ -80,6 +88,9 @@ MODELS = {
 
 
 def erase(src, name="", project=""):
+    if project == "turnabout":
+        import viewer
+        src = viewer.prepare(name, src)
     if name == "third_party/zstd_decoder/src/lib.rs":
         # Only the Rattle module is part of this build.
         alternate = src[src.index("#[cfg(stripped)]"):src.index("#[doc(hidden)]\npub mod huf4;")]
@@ -246,7 +257,7 @@ fn run() -> u8 {""")
         match, = re.findall(r"fn main\(\)(?: -> std::process::ExitCode)? \{", src)
         change(match, match + " install_panic_hook();")
         # Change only the human version line. VERSION also enters SARIF.
-        if project and project not in ("claims", "mounts"):
+        if project and project not in ("claims", "mounts", "turnabout"):
             note = Path(__file__).with_name("version.txt").read_text().strip()
             if project == "git-verify-range":
                 # The internal checker prints its version for *any* argument.
@@ -286,6 +297,8 @@ def sources(project):
                 continue
             if path.is_symlink() and str(path.readlink()) != LINKS.get(str(path)):
                 raise ValueError(f"unexpected link: {path}")
+            if project == "turnabout" and str(path) == "app/src/licenses.txt" and path.is_file():
+                continue
             if not path.is_file() or path.suffix not in (".rt", ".rs") or str(path.with_suffix("")).casefold() in seen:
                 raise ValueError(f"unexpected source: {path}")
             seen.add(str(path.with_suffix("")).casefold())
@@ -318,7 +331,11 @@ def digest(project):
     for path in (Path("tools/portable/graph.json"), Path("tools/portable/cases.json.gz")):
         if path.exists():
             files.append(path)
-    for path in files + list(map(Path, ("MODULE.bazel", ".github/workflows/proved.yml", *LAUNCHERS[project]))):
+    workflow = "proved"
+    if project == "turnabout":
+        workflow = "build"
+        files.extend(map(Path, ("app/src/licenses.txt", "tests/portable.py")))
+    for path in files + list(map(Path, ("MODULE.bazel", f".github/workflows/{workflow}.yml", *LAUNCHERS[project]))):
         h.update(f"{path}\n".encode())
         h.update(hashlib.sha256(path.read_bytes()).digest())
     return h.hexdigest()
@@ -371,6 +388,13 @@ version = "0.0.0"
         if path.name in ("main.rs", "main.rt"):
             entry = result
             binary = crate
+    if project == "turnabout":
+        lib = Path("_deps/libc-0.2.180").resolve()
+        with (entry.parent.parent / "Cargo.toml").open("a") as cargo:
+            cargo.write("libc = {path = " + json.dumps(str(lib)) + "}\n")
+        for file in ("native.rs", "decoder.rs", "licenses.txt"):
+            folder = Path("app/src" if file == "licenses.txt" else "tools/portable")
+            (entry.parent / file).write_bytes((folder / file).read_bytes())
     with entry.open("a", encoding="utf-8") as main:
         main.write("\n" + location_table(files))
 
@@ -395,9 +419,11 @@ version = "0.0.0"
 
 
 if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     graph = Path("tools/portable/graph.json")
     if graph.exists():
-        key, = re.findall(r'(?m)^    name = "([a-z_]+)",', Path("MODULE.bazel").read_text())
+        key, = re.findall(r'(?m)^    name = "([a-z_]+)",', Path("MODULE.bazel").read_text().split(")", 1)[0])
         key = key.replace("_", "-")
         PROJECTS[key] = json.loads(graph.read_bytes())
         LAUNCHERS[key] = {"git-verify-range": ("git-verify-range",), "attested": ("attested-batch",)}.get(key, ())

@@ -17,6 +17,7 @@ from replay import replay
 from package import TARGETS
 
 PINS = {
+    "raisedot": ("BackendCat/raisedot", "42c8f7816b1543e3d80cf3d719205ab56ae74b78"),
     "rattle": ("anthropics/rattle", "3237c1496bb7566637d2bacf51c67d8c984d4e56"),
     "passhash": ("BackendCat/passhash", "6b1ea952a0d8c188460449b521560f891eab5dfa"),
     "ratchet": ("BackendCat/ratchet", "e320c70d620b98b5526a4dc93f07e94832b7fdd8"),
@@ -46,6 +47,9 @@ def dependencies():
         subprocess.run([*git, "fetch", "-q", "--depth=1", *filters, "origin", sha],
                        check=True, timeout=240)
         subprocess.run([*git, "checkout", "-q", "--detach", sha], check=True, timeout=240)
+        if dep == "raisedot":
+            import viewer
+            viewer.libc()
         if dep == "rattle":
             (folder / "rattle").rename("_deps/rattle")
 
@@ -59,6 +63,10 @@ def build(app, work, target):
     cpu = ("arm64" if system == "Darwin" else "aarch64") if target.startswith("aarch64") else "x86_64"
     if (platform.system(), platform.machine()) != (system, cpu):
         raise ValueError("wrong host for this target")
+    if app == "turnabout" and system == "Darwin":
+        # libc lacks this flag. Check the decoder binding against the runner SDK.
+        subprocess.run(["cc", "-x", "c", "-fsyntax-only", "-"], check=True,
+                       input=b'#include <spawn.h>\n_Static_assert(POSIX_SPAWN_SETSID == 0x0400, "setsid");\n')
     dependencies()
     script("test_erase.py")
     script("test_package.py")
@@ -106,6 +114,10 @@ def compare_lanes(path):
 
 def exercise(app, stage, answers, record):
     engine = stage / PROGRAMS[app][2]
+    if app == "turnabout":
+        script(Path.cwd() / "tests/portable.py", stage, answers / "turnabout.json",
+               "record" if record else "compare")
+        return
     if record and app == "keepmounts":
         with zipfile.ZipFile(stage / app) as archive:
             engine.write_bytes(archive.read("locations"))

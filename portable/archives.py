@@ -7,6 +7,7 @@ import tarfile
 
 # repo, Bazel module or graph, rustc executable, installed engine
 PROGRAMS = {
+    "turnabout": ("turnabout", "turnabout", "turnabout"),
     "claimloss": ("claims", "claimloss-core", "claimloss-core"),
     "keepmounts": ("mounts", "locations", "locations"),
     "runewarn": ("runewarn", "scanner", "runewarn"),
