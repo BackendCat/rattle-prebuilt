@@ -76,7 +76,7 @@ for the matching release.yml draft job on this repository, SHA and tag.
 A missing runner can delay only unproved.yml. Runewarn uses its existing
 attested draft and verifies the pin-only tag commit first. The four native
 jobs have read access. Signing and attaching are separate jobs without a
-checkout. They check this attempt's files, hashes and tag. Attachment
+checkout. They check the matching native files, hashes and tag. Attachment
 also checks that the draft still has the same proved bytes. Keep the draft
 open to receive extras. If a comparison fails, investigate before making
 a new release. Never replace files in a published release.
@@ -85,3 +85,13 @@ The only output exception is a successful --version. Check the exact
 proved version with one space and the sentence in version.txt appended.
 Keep its exit status and empty stderr. Other output stays byte for byte.
 Claimloss exits 3 on failed report writes from 0.2.0 onward.
+
+## Retrying jobs
+
+Give the step recording answers an id such as `record`. Export its
+`steps.record.outputs.answers` as the answers job's `answers` output.
+Make native and both gate jobs depend directly on that job and pass
+`answers: ${{ needs.answers.outputs.answers }}` to all three actions.
+Pin the three actions and reference together. A new answers job starts a
+new group. Retrying one native job keeps its successful siblings.
+Older workflows need a pin and wiring update. Rerun those in full.

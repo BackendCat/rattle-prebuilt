@@ -23,4 +23,5 @@ runs:
       with:
         name: release
         path: reference/
+        overwrite: true
         if-no-files-found: error

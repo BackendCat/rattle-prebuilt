@@ -36,7 +36,7 @@ esac
                          ("x86_64-apple-darwin", "macos-x86_64"),
                          ("x86_64-unknown-linux-musl", "linux-x86_64-old")]
             for target, suffix in platforms:
-                dest = root / "candidates" / ("extra-2-" + target)
+                dest = root / "candidates" / ("extra-answers-2-" + target)
                 dest.mkdir(parents=True)
                 tar = dest / f"dkim-check-1.2.3-{suffix}-unproved.tar.gz"
                 tar.write_text("test " + suffix)
@@ -54,7 +54,7 @@ esac
                 tar.symlink_to(copy)
             if fault == "empty":
                 proved.write_bytes(b"")
-            env = dict(PATH=f"{root}:/usr/bin:/bin", GITHUB_SHA="abc", GITHUB_RUN_ATTEMPT="2",
+            env = dict(PATH=f"{root}:/usr/bin:/bin", GITHUB_SHA="abc", GITHUB_RUN_ATTEMPT="3", ANSWERS="answers-2",
                        GITHUB_REF_TYPE="tag", GITHUB_REF_NAME="v1.2.3", GITHUB_EVENT_NAME="push",
                        GH_REPO="demo/app", NAME="dkim-check", VERIFY_DRAFT="yes", GITHUB_OUTPUT="result",
                        FAULT=fault or "")
@@ -79,7 +79,7 @@ esac
         for fault in ("missing", "damaged", "sidecar", "link", "empty", "stale", "published", "moved"):
             with self.subTest(fault=fault):
                 self.assertIsNone(self.attempt(fault))
-        for key, value in [("GITHUB_RUN_ATTEMPT", "3"), ("GITHUB_REF_TYPE", "branch"),
+        for key, value in [("ANSWERS", "answers-3"), ("ANSWERS", ""), ("ANSWERS", "*"), ("GITHUB_REF_TYPE", "branch"),
                            ("GITHUB_EVENT_NAME", "workflow_dispatch"), ("GITHUB_REF_NAME", "v1.x")]:
             with self.subTest(key=key):
                 self.assertIsNone(self.attempt(**{key: value}))

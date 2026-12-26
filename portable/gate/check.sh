@@ -4,12 +4,13 @@ set -euo pipefail
 ulimit -f 400000
 [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF_TYPE == tag ]]
 [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $NAME =~ ^[a-z-]+$ ]]
+[[ $ANSWERS =~ ^answers-[1-9][0-9]*$ ]]
 prefix=$NAME-${GITHUB_REF_NAME#v}
 mkdir checked
 count=0
 for pair in aarch64-unknown-linux-musl:linux-arm64 aarch64-apple-darwin:macos-arm64 \
             x86_64-apple-darwin:macos-x86_64 x86_64-unknown-linux-musl:linux-x86_64-old; do
-    dir=candidates/extra-$GITHUB_RUN_ATTEMPT-${pair%:*}
+    dir=candidates/extra-$ANSWERS-${pair%:*}
     file=$prefix-${pair#*:}-unproved.tar.gz
     [[ -s $dir/$file && ! -L $dir/$file && ! -L $dir/$file.sha256 ]]
     (cd "$dir" && sha256sum "$file" | cmp - "$file.sha256")

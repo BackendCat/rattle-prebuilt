@@ -1,11 +1,14 @@
 name: Check the four compared archives before signing or attaching
-description: Read only this attempt's artifacts. Check the tag and the draft again.
+description: Read only the answers job's artifacts. Check the tag and the draft again.
 inputs:
   name:
     description: Installed archive prefix
     required: true
   token:
     description: This job's GitHub token
+    required: true
+  answers:
+    description: Exact artifact name from the answers job
     required: true
   draft:
     description: Also verify draft bytes before upload with contents write permission
@@ -19,7 +22,7 @@ runs:
   steps:
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
       with:
-        pattern: extra-${{ github.run_attempt }}-*
+        pattern: extra-${{ inputs.answers }}-*
         path: candidates
         digest-mismatch: error
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -33,5 +36,6 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         GH_REPO: ${{ github.repository }}
         VERIFY_DRAFT: ${{ inputs.draft }}
+        ANSWERS: ${{ inputs.answers }}
         NAME: ${{ inputs.name }}
       run: bash "$GITHUB_ACTION_PATH/check.sh"
