@@ -1,5 +1,5 @@
 name: Setup Rattle (unofficial build)
-description: Download the compiler archive, refuse it unless its sha256 matches, and unpack it.
+description: Check the compiler archive against its SHA-256 and install it into a new or empty folder.
 inputs:
   sha256:
     description: Expected sha256 of the archive. Write it in your workflow; do not read it from the download.
