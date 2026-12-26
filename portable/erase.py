@@ -248,7 +248,14 @@ fn run() -> u8 {""")
         # Change only the human version line. VERSION also enters SARIF.
         if project and project not in ("claims", "mounts"):
             note = Path(__file__).with_name("version.txt").read_text().strip()
-            if project == "attested":
+            if project == "git-verify-range":
+                # The internal checker prints its version for *any* argument.
+                # Only the launcher's --version request gets the notice.
+                change('println!("git-verify-range {}", VERSION);',
+                       'let suffix = if std::env::args_os().nth(1).as_deref() == '
+                       'Some(std::ffi::OsStr::new("--version")) { " ' + note + '" } else { "" };'
+                       ' println!("git-verify-range {}{}", VERSION, suffix);')
+            elif project == "attested":
                 old, = re.findall(r'return Some\(" \d+\.\d+\.\d+"\);', src)
                 change(old, old.replace('");', ' ' + note + '");'))
             else:

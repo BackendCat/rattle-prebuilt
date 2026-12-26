@@ -8,6 +8,14 @@ spec.loader.exec_module(tool)
 
 
 class Conversion(unittest.TestCase):
+    def test_checker_switch(self):
+        raw = 'fn main() { println!("git-verify-range {}", VERSION); }'
+        def generate(code):
+            return tool.adapt("program/src/main.rt", code, "git-verify-range")
+        self.assertIn('Some(std::ffi::OsStr::new("--version"))', generate(raw))
+        with self.assertRaises(ValueError):
+            generate(raw.replace("VERSION", "OTHER"))
+
     def test_planted_constructs(self):
         for data in ["#[unproved]", "#![dialect(Other)]", "#[cfg(unix)]",
                      "panics_only_if { true }", "prove ! { x }", "ghost id: { X },",
