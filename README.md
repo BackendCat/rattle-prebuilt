@@ -75,7 +75,7 @@ Rattle has no official binaries, so the compiler is built from source with its `
 
 ## What is inside
 
-The compiler, and all files of the commit, unchanged. Its folder `skills` has instructions for AI agents that write Rattle. The download is **123 MB**, and unpacked it takes **956 MB** on disk. `scripts/pack.sh` packs the same files from a clean checkout and a compiler that you built. The compressed bytes can differ. Check the compiler hash separately. Give it the absolute path of a new output directory. With a relative path it can replace an existing archive and then fail.
+The compiler, and all files of the commit, unchanged. Its folder `skills` has instructions for AI agents that write Rattle. The download is **123 MB**, and unpacked it takes **956 MB** on disk. `scripts/pack.sh` packs the same files from a clean checkout and a compiler that you built. The compressed bytes can differ. Check the compiler hash separately. Give it the absolute path of a new output directory. Older versions can replace an existing archive and then fail with a relative path.
 
 ## Limits
 
