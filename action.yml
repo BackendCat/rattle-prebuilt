@@ -8,7 +8,7 @@ inputs:
     description: Where the archive is.
     required: true
   into:
-    description: Folder that receives rattle/, antt/ and x86-model/.
+    description: New or empty folder that receives rattle/, antt/ and x86-model/.
     default: .cache/upstream
 runs:
   using: composite

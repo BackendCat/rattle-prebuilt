@@ -23,4 +23,20 @@ fi
 if "$here/scripts/install.sh" "$(printf '0%.0s' {1..64})" "$work/good.tar.zst" "$work/refused" 2>/dev/null; then
   echo "FAIL: wrong hash was accepted" >&2; exit 1
 fi
+mkdir "$work/empty path"
+"$here/scripts/install.sh" "$expected" "$work/good.tar.zst" "$work/empty path" >/dev/null
+test "$(cat "$work/empty path/file")" = payload
+
+for entry in file .local; do
+  dest="$work/occupied-$entry"
+  mkdir "$dest"
+  printf 'mine\n' > "$dest/$entry"
+  if "$here/scripts/install.sh" "$expected" "$work/good.tar.zst" "$dest" 2>"$work/log"; then
+    echo "FAIL: installed over $entry" >&2
+    exit 1
+  fi
+  grep -q 'empty directory' "$work/log"
+  test "$(cat "$dest/$entry")" = mine
+  test "$entry" = file || test ! -e "$dest/file"
+done
 echo "ok"

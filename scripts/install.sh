@@ -2,7 +2,7 @@
 # Downloads (or takes) the archive, refuses it unless its sha256 equals the expected one, then unpacks it.
 #
 # usage: install.sh EXPECTED_SHA256 ARCHIVE_URL_OR_PATH DEST_DIR
-# DEST_DIR gets rattle/, antt/ and x86-model/ side by side; the compiler is DEST_DIR/rattle/build/rattle.
+# DEST_DIR must be new or empty. It gets rattle/, antt/ and x86-model/ side by side; the compiler is DEST_DIR/rattle/build/rattle.
 set -euo pipefail
 
 [ $# -eq 3 ] || { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -24,6 +24,12 @@ if [ "$actual" != "$expected" ]; then
   exit 1
 fi
 
-mkdir -p "$dest"
-zstd -dc --long=27 "$archive" | tar --extract --no-same-owner --directory="$dest"
+mkdir -p -- "$dest"
+shopt -s dotglob nullglob
+entries=("$dest"/*)
+if [[ ! -r $dest || ! -x $dest || ${#entries[@]} -ne 0 ]]; then
+  echo "REFUSED: choose a new or empty directory. Cannot install into $dest" >&2
+  exit 1
+fi
+zstd -dc --long=27 "$archive" | tar --extract --keep-old-files --no-same-owner --directory="$dest"
 echo "installed to $dest"
