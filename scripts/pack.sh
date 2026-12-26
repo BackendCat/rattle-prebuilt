@@ -21,9 +21,16 @@ source "$here/upstream.lock"
 actual=$(sha256sum "$compiler" | cut -d' ' -f1)
 [ "$actual" = "$compiler_sha256" ] || { echo "FAIL: compiler is $actual, upstream.lock says $compiler_sha256" >&2; exit 1; }
 
-mkdir -p "$out_dir"
+mkdir -p -- "$out_dir"
+out_dir=$(CDPATH= cd -- "$out_dir" && pwd)
 name=rattle-${commit:0:9}-linux-x86_64
 archive=$out_dir/$name.tar.zst
+for path in "$archive" "$out_dir/SHA256SUMS"; do
+  if [[ -e $path || -L $path ]]; then
+    echo "REFUSED: $path already exists. Choose a new output directory." >&2
+    exit 1
+  fi
+done
 stage=$(mktemp -d "$out_dir/.pack.XXXXXX")
 trap 'rm -rf "${stage:?}"' EXIT
 
