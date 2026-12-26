@@ -71,3 +71,42 @@ def git_helper(stage):
     change('base64 -d <<<"$key" | sha256sum | head -c 64 | tr a-f A-F | basenc --base16 -d | base64 | tr -d =',
            '''/usr/bin/python3 -I -c 'import base64 as b, hashlib as h, sys;print(b.b64encode(h.sha256(b.b64decode(sys.argv[1], validate=True)).digest()).decode().rstrip("="))' "$key"''')
     script.write_text(source)
+
+
+def batch_helper(stage):
+    # macOS ships Bash 3 and BSD stat. Keep the inventory before all I/O.
+    script = stage / "attested-batch"
+    source = script.read_text()
+    start = source.index("    local file id")
+    end = source.index("\n}", start)
+    source = source[:start] + '''    python3 -I - "$@" <<'PY'
+import os, sys, stat
+seen = {}
+for name in sys.argv[1:]:
+    if "\\n" in name or "\\r" in name:
+        print("line break in file name:", repr(name), file=sys.stderr)
+        sys.exit(3)
+    try:
+        info = os.stat(name)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError
+    except (OSError, ValueError):
+        print("expected a regular file:", repr(name), file=sys.stderr)
+        sys.exit(2)
+    key = info.st_dev, info.st_ino
+    if key in seen:
+        print("file named twice:", seen[key], "and", name, file=sys.stderr)
+        sys.exit(3)
+    seen[key] = name
+PY''' + source[end:]
+    for old, new in [
+        ('sha256sum <', 'shasum -a 256 <'),
+        ('temp=$(mktemp -- "$file.attestation.XXXXXXXX")',
+         'case $file in -*) file=./$file ;; esac\n            temp=$(mktemp "$file.attestation.XXXXXXXX")'),
+        ('ln -T --', """python3 -I -c 'import os,sys;os.link(*sys.argv[1:])'"""),
+        ('readlink -f "$0"', """python3 -I -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$0" """),
+    ]:
+        if source.count(old) != 1:
+            raise ValueError("changed batch helper")
+        source = source.replace(old, new)
+    script.write_text(source)

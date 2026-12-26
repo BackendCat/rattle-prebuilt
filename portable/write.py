@@ -34,7 +34,7 @@ for mode in ["pipe", "full"] if sys.platform == "linux" else ["pipe"]:
     if operation == "record":
         if (sys.platform, platform.machine()) != ("linux", "x86_64"):
             raise ValueError("record only on x86-64 Linux")
-        if p.returncode != (2 if app == "runewarn" else -4):
+        if p.returncode != {"runewarn": 2, "claimloss": 3, "keepmounts": -4}[app]:
             raise ValueError("did not reach expected write failure")
         path.write_text(json.dumps(observed) + "\n")
     elif operation != "compare" or observed != json.loads(path.read_bytes()):

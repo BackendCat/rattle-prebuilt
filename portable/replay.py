@@ -19,6 +19,15 @@ def load(blob):
     return json.loads(gzip.decompress(blob))
 
 
+def native_version(row):
+    status, out, err = row
+    line = bytes.fromhex(out)
+    if status != 0 or err or not line.endswith(b"\n") or line.count(b"\n") != 1:
+        raise ValueError("unexpected proved version")
+    note = Path(__file__).with_name("version.txt").read_bytes()
+    return [0, (line[:-1] + b" " + note).hex(), ""]
+
+
 def replay(exe, corpus, answers, record=False):
     cases, unix, blobs = load(corpus)
 
@@ -75,6 +84,9 @@ def replay(exe, corpus, answers, record=False):
         row = [p.returncode, (p.stdout or b"").hex(), p.stderr.hex()]
         if record:
             expected.append(row)
+        elif args == ["--version"] and not failed_write:
+            if row != native_version(expected[n]):
+                raise ValueError(f"{exe.name} case {n+1}: wrong native version {row}")
         elif row != expected[n]:
             raise ValueError(f"{exe.name} case {n+1} expected {str(expected[n])[:300]}, got {str(row)[:300]}")
     if record:

@@ -41,12 +41,21 @@ def notices(stage, files, target):
     shutil.copytree(docs / "licenses", stage / "licenses")
 
 
+def version(source):
+    marker = 'action="version", version='
+    if source.count(marker) != 1:
+        raise ValueError("changed version argument")
+    line, = [line for line in source.splitlines() if marker in line]
+    note = (TOOLS / "version.txt").read_text().strip()
+    return source.replace(line, line.rstrip(")") + ' + " ' + note + '")')
+
+
 def claimloss(stage, binary):
     shutil.copy2(binary, stage / "claimloss-core")
     shutil.copy2("inventory", stage)
     shutil.copy2("examples/monitoring.json", stage)
     # A pipe keeps projected data out of the filesystem on both systems.
-    source = Path("claimloss").read_text()
+    source = version(Path("claimloss").read_text())
     first = source.index("    # No directory entry")
     last = source.index("    return code if code", first)
     launcher = stage / "claimloss"
@@ -111,7 +120,7 @@ def refuse_bind(rows, kind):
         with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("__main__.py", main)
             archive.writestr("storage.py", storage)
-            archive.write("command.py")
+            archive.writestr("command.py", version(Path("command.py").read_text()))
     launcher.chmod(0o755)
     return COIL
 
@@ -135,7 +144,7 @@ here=$(cd -P "$(dirname "$source")" && pwd)""")
 
 if __name__ == "__main__":
     sys.path.insert(0, str(TOOLS))
-    from archives import PROGRAMS, git_helper, stem as prefix, unpack
+    from archives import PROGRAMS, batch_helper, git_helper, stem as prefix, unpack
     project, target, program, output, reference = sys.argv[1:]
     pack = {"claimloss": claimloss, "keepmounts": keepmounts, "runewarn": runewarn}.get(project)
     binary = Path(program)
@@ -157,6 +166,8 @@ if __name__ == "__main__":
             shutil.copy2(binary, engine)
             if project == "git-verify-range":
                 git_helper(stage)
+            if project == "attested" and target.endswith("darwin"):
+                batch_helper(stage)
             files = []
         shutil.copy2(TOOLS / "PORTABLE.md", stage)
         notices(stage, files, target)

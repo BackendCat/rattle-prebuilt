@@ -18,8 +18,8 @@ def collect(project, stage, answers=None, record=False):
             raise SystemExit(f"{program} {words}: expected {want}, got {p.returncode}, {p.stderr[:200]}")
         results.append([p.returncode, p.stdout.hex(), p.stderr.hex()])
 
+    run("dkim-check" if project == "dkim" else project, 0, "--version")
     if project == "claimloss":
-        run("claimloss", 0, "--version")
         run("claimloss", 2, "--inventory", stage / "monitoring.json", "namespace", "monitoring")
         run("kubectl-claimloss", 2, "--inventory", stage / "monitoring.json", "namespace", "monitoring")
         Path("duplicate").write_bytes(b'{"x":1,"x":2}')
@@ -42,7 +42,6 @@ def collect(project, stage, answers=None, record=False):
             raw = json.dumps(dict(roots=[[[], []]]*256, before=rows, after=after)).encode()
             run("locations", int(after != rows), "trees", data=raw)
     elif project == "runewarn":
-        run(project, 0, "--version")
         Path("plain").write_bytes(b"clean\n")
         Path("mark").write_bytes("a\u200bb\n".encode())
         Path("link").symlink_to("mark")
@@ -93,6 +92,9 @@ def collect(project, stage, answers=None, record=False):
             shutil.copyfile(stage / "examples" / name, name)
         run(project, 0, "verify", sample, "--bundle", "record.jsonl", "--repo", "BackendCat/vintage",
             "--tag", "v0.1.0", "--workflow", "release.yml", "--root", "trusted_root.jsonl")
+        # Reject duplicate inputs before verification or any API request.
+        run("attested-batch", 3, "verify", "BackendCat/vintage", "trusted_root.jsonl",
+            "v0.1.0", "release.yml", "0"*40, sample, sample)
     elif project == "git-verify-range":
         env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
         subprocess.run(["git", "clone", "-q", stage / "examples/history.bundle", "app"],
@@ -122,7 +124,11 @@ if __name__ == "__main__":
         os.chdir(original)
     if expected == "-":
         print(json.dumps(got))
-    elif got != json.loads(Path(expected).read_text()):
-        sys.exit("exit status, stdout or stderr differs from Rattle build")
     else:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from replay import native_version
+        want = json.loads(Path(expected).read_text())
+        want[0] = native_version(want[0])
+        if got != want:
+            sys.exit("exit status, stdout or stderr differs from the expected installed build")
         print(len(got), "matching calls")

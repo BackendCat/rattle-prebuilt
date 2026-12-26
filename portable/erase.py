@@ -56,6 +56,7 @@ ATTR = re.compile(r"(?m)^[ \t]*#!?\[(?:targets\(~+\)|dialect\(Rust\)|partial|tot
 
 
 FIELDS = {
+    "sha1/src/stream.rt": "waits",
     "_deps/passhash/hashing/sha256/src/stream.rt": "waits",
     "_deps/passhash/hashing/sha2_512/src/stream.rt": "waits",
     "_deps/rattle/examples/zlib/common/src/target.rt": "inside full",
@@ -212,7 +213,7 @@ fn run() -> u8 {""")
         change("io::write(fd, bytes)", "(if fd == 1 { io::stdout().write(bytes) } else { io::stderr().write(bytes) })")
     if project == "evtx" and ".extend_from_bytes(" in src:
         src = src.replace(".extend_from_bytes(", ".extend_from_slice(")
-    if project in ("evtx", "aptlint") and "as_os_str().as_bytes()" in src:
+    if project in ("evtx", "aptlint") and ("as_os_str().as_bytes()" in src or "OsStr::from_bytes(" in src):
         src += "\nuse std::os::unix::ffi::OsStrExt;\n"
     if name == "_deps/rattle/examples/zlib/bytes/src/lib.rt":
         change("use core::simd::prelude::{SimdPartialEq, u8x16, u8x32};", "")
@@ -244,6 +245,16 @@ fn run() -> u8 {""")
     if name.endswith("/src/main.rt") or name.endswith("/src/main.rs"):
         match, = re.findall(r"fn main\(\)(?: -> std::process::ExitCode)? \{", src)
         change(match, match + " install_panic_hook();")
+        # Change only the human version line. VERSION also enters SARIF.
+        if project and project not in ("claims", "mounts"):
+            note = Path(__file__).with_name("version.txt").read_text().strip()
+            if project == "attested":
+                old, = re.findall(r'return Some\(" \d+\.\d+\.\d+"\);', src)
+                change(old, old.replace('");', ' ' + note + '");'))
+            else:
+                label = "dkim-check" if project == "dkim" else project
+                marker = label + (" {VERSION}" if project == "sigma-hits" else " {}")
+                change('"' + marker, '"' + marker + " " + note)
         src += "\n" + Path(__file__).with_name("panic.rs").read_text()
     return src
 
@@ -382,7 +393,7 @@ if __name__ == "__main__":
         key, = re.findall(r'(?m)^    name = "([a-z_]+)",', Path("MODULE.bazel").read_text())
         key = key.replace("_", "-")
         PROJECTS[key] = json.loads(graph.read_bytes())
-        LAUNCHERS[key] = ("git-verify-range",) if key == "git-verify-range" else ()
+        LAUNCHERS[key] = {"git-verify-range": ("git-verify-range",), "attested": ("attested-batch",)}.get(key, ())
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", choices=PROJECTS)
     parser.add_argument("output", type=Path, nargs="?")

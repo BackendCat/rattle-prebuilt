@@ -44,7 +44,7 @@ Unproved archives use the same Rattle sources and undergo comparison tests, but 
      --target x86_64-unknown-linux-musl --output ../extra
    ```
 
-5. Pin both composite actions in the consumer workflow to the same
+5. Pin all composite actions in the consumer workflow to the same
    published full commit of this repository. Never copy the adapter
    into a consumer. Tag only after that commit is available.
 
@@ -60,7 +60,7 @@ normalization. It records the corpus digest and rows of status and two
 hex strings. Negative status means a signal. A closed pipe stands in for
 /dev/full on macOS. Only Linux accepts arbitrary byte names.
 
-The tag run records fresh answers from its proved archive on x86 Linux.
+The independent unproved.yml tag run records fresh answers from its proved archive on x86 Linux.
 It also runs the installed examples. examples.py fetches pinned public
 test inputs for evtx and sigma-hits. No Sigma rules enter an archive.
 Each target checks its own unpacked archive, with overflow checks on.
@@ -71,10 +71,17 @@ all panic diagnostics or behavior on every file system.
 
 ## Release boundary
 
-The proved draft can be published on its own. Runewarn uses its existing
+The proved draft can be published on its own. The reference action waits
+for the matching release.yml draft job on this repository, SHA and tag.
+A missing runner can delay only unproved.yml. Runewarn uses its existing
 attested draft and verifies the pin-only tag commit first. The four native
 jobs have read access. Signing and attaching are separate jobs without a
 checkout. They check this attempt's files, hashes and tag. Attachment
 also checks that the draft still has the same proved bytes. Keep the draft
 open to receive extras. If a comparison fails, investigate before making
 a new release. Never replace files in a published release.
+
+The only output exception is a successful --version. Check the exact
+proved version with one space and the sentence in version.txt appended.
+Keep its exit status and empty stderr. Other output stays byte for byte.
+Claimloss exits 3 on failed report writes from 0.2.0 onward.
