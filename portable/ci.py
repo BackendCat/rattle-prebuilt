@@ -35,9 +35,17 @@ def dependencies():
         folder.mkdir(parents=True)
         git = ["git", "-C", folder]
         subprocess.run([*git, "init", "-q"], check=True)
-        subprocess.run([*git, "fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", sha],
+        subprocess.run([*git, "remote", "add", "origin", f"https://github.com/{repo}.git"], check=True)
+        filters = []
+        if dep == "rattle":
+            # Only the zlib example and its four shared source links are inputs.
+            paths = ["rattle/examples/zlib"] + [
+                f"rattle/third_party/{port}/examples/zlib" for port in ("zlib", "zlib-ng", "fdeflate")]
+            subprocess.run([*git, "sparse-checkout", "set", "--cone", *paths], check=True)
+            filters = ["--filter=blob:none"]
+        subprocess.run([*git, "fetch", "-q", "--depth=1", *filters, "origin", sha],
                        check=True, timeout=240)
-        subprocess.run([*git, "checkout", "-q", "--detach", sha], check=True)
+        subprocess.run([*git, "checkout", "-q", "--detach", sha], check=True, timeout=240)
         if dep == "rattle":
             (folder / "rattle").rename("_deps/rattle")
 
@@ -56,9 +64,13 @@ def build(app, work, target):
     script("test_package.py")
     graph, binary, _ = PROGRAMS[app]
     script("erase.py", graph, work)
+
+    # Dependency diagnostics otherwise bake the random staging directory
+    # into the program. Preserve workspace-relative source locations.
+    env = dict(os.environ, CARGO_ENCODED_RUSTFLAGS=f"--remap-path-prefix={work}=")
     def cargo(subcommand, *flags, **kw):
         subprocess.run(["cargo", subcommand, "--offline", "--target", target, *flags],
-                       cwd=work, check=True, **kw)
+                       cwd=work, env=env, check=True, **kw)
     cargo("test", "--workspace")
     cargo("build", "--release")
     cargo("build", "--release", "-p", binary, "--example", "overflow")
